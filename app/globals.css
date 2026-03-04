@@ -1,0 +1,198 @@
+@import url('https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 39 100% 97%;
+    --foreground: 0 0% 18%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 18%;
+    --primary: 0 0% 18%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 39 15% 87%;
+    --secondary-foreground: 0 0% 18%;
+    --muted: 39 15% 87%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 100% 60%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 215 56% 40%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Patrick Hand', cursive, sans-serif;
+    @apply bg-background text-foreground;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Kalam', cursive, sans-serif;
+    font-weight: 700;
+  }
+}
+
+/* Paper texture background */
+body {
+  background-color: #fdfbf7;
+  background-image: radial-gradient(#e5e0d8 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+}
+
+/* Wobbly border radius utilities */
+.wobbly {
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+.wobbly-md {
+  border-radius: 125px 8px 115px 8px / 8px 115px 8px 125px;
+}
+
+.wobbly-sm {
+  border-radius: 65px 4px 55px 4px / 4px 55px 4px 65px;
+}
+
+/* Hand-drawn shadow effects */
+.shadow-hand {
+  box-shadow: 4px 4px 0px 0px #2d2d2d;
+}
+
+.shadow-hand-lg {
+  box-shadow: 8px 8px 0px 0px #2d2d2d;
+}
+
+.shadow-hand-sm {
+  box-shadow: 2px 2px 0px 0px #2d2d2d;
+}
+
+.shadow-hand-md {
+  box-shadow: 6px 6px 0px 0px #2d2d2d;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e5e0d8;
+  border: 2px solid #2d2d2d;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2d2d2d;
+  border: 2px solid #2d2d2d;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ff4d4d;
+  transition: background 0.2s ease;
+}
+
+/* Tape decoration */
+.tape {
+  position: relative;
+}
+
+.tape::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  width: 80px;
+  height: 24px;
+  background: rgba(180, 180, 180, 0.4);
+  border: 2px solid #2d2d2d;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Thumbtack decoration */
+.tack {
+  position: relative;
+}
+
+.tack::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  background: #ff4d4d;
+  border: 2px solid #2d2d2d;
+  border-radius: 50%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Animations */
+@keyframes jiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-1deg); }
+  75% { transform: rotate(1deg); }
+}
+
+@keyframes bounce-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-jiggle {
+  animation: jiggle 3s ease-in-out infinite;
+}
+
+.animate-bounce-slow {
+  animation: bounce-slow 3s ease-in-out infinite;
+}
+
+/* Focus visible for accessibility */
+*:focus-visible {
+  outline: 2px solid #2d5da1;
+  outline-offset: 2px;
+}
+
+/* Print styles */
+@media print {
+  body {
+    background: white;
+    background-image: none;
+  }
+  
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

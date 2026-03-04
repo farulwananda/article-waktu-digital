@@ -1,0 +1,256 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum user_role {
+  CLIENT
+  ADMIN
+}
+
+enum package_type {
+  FREE
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+enum subscription_status {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum transaction_status {
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+}
+
+enum ai_provider_name {
+  GEMINI
+  OPENAI
+  DEEPSEEK
+}
+
+enum article_status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model ai_provider_config {
+  id         String           @id @default(uuid()) @db.VarChar(36)
+  provider   ai_provider_name @unique
+  api_key    String?          @db.VarChar(512)
+  is_enabled Boolean          @default(false)
+  models     ai_model[]
+  created_at DateTime         @default(now())
+  updated_at DateTime         @updatedAt
+
+  @@index([provider])
+}
+
+model ai_model {
+  id         String           @id @default(uuid()) @db.VarChar(36)
+  provider   ai_provider_name
+  name       String           @db.VarChar(100)
+  label      String           @db.VarChar(255)
+  is_active  Boolean          @default(true)
+  is_primary Boolean          @default(false)
+  created_at DateTime         @default(now())
+  updated_at DateTime         @updatedAt
+
+  ai_provider_config ai_provider_config @relation(fields: [provider], references: [provider], onDelete: Cascade)
+
+  @@unique([provider, name])
+  @@index([provider])
+  @@index([is_active])
+  @@index([is_primary])
+}
+
+model users {
+  id             String        @id @default(uuid()) @db.VarChar(36)
+  name           String?       @db.VarChar(255)
+  email          String        @unique @db.VarChar(320)
+  email_verified DateTime?
+  image          String?       @db.VarChar(512)
+  password       String?       @db.VarChar(255)
+  role           user_role     @default(CLIENT)
+  accounts       accounts[]
+  sessions       sessions[]
+  subscription   subscriptions?
+  transactions   transactions[]
+  usages         usage_logs[]
+  articles       articles[]
+  created_at     DateTime      @default(now())
+  updated_at     DateTime      @updatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+model accounts {
+  id                  String      @id @default(uuid()) @db.VarChar(36)
+  user_id             String      @db.VarChar(36)
+  type                String      @db.VarChar(50)
+  provider            String      @db.VarChar(100)
+  provider_account_id String      @db.VarChar(255)
+  refresh_token       String?     @db.Text
+  access_token        String?     @db.Text
+  expires_at          Int?
+  token_type          String?     @db.VarChar(50)
+  scope               String?     @db.Text
+  id_token            String?     @db.Text
+  session_state       String?     @db.VarChar(100)
+
+  users users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([provider, provider_account_id])
+  @@index([user_id])
+}
+
+model sessions {
+  id            String      @id @default(uuid()) @db.VarChar(36)
+  session_token String      @unique @db.VarChar(255)
+  user_id       String      @db.VarChar(36)
+  expires       DateTime
+  users         users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires])
+}
+
+model verification_tokens {
+  identifier String @db.VarChar(320)
+  token      String @db.VarChar(255)
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@unique([token])
+}
+
+model packages {
+  id          String        @id @default(uuid()) @db.VarChar(36)
+  name        String        @db.VarChar(100)
+  type        package_type  @default(FREE)
+  price       Int
+  max_usage   Int
+  duration    Int
+  features    Json
+  is_popular  Boolean       @default(false)
+  is_active   Boolean       @default(true)
+  subscriptions subscriptions[]
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @updatedAt
+
+  @@unique([type])
+  @@index([is_active])
+}
+
+model subscriptions {
+  id          String              @id @default(uuid()) @db.VarChar(36)
+  user_id     String              @unique @db.VarChar(36)
+  package_id  String              @db.VarChar(36)
+  status      subscription_status @default(INACTIVE)
+  start_date  DateTime?
+  end_date    DateTime?
+  usage_count Int                 @default(0)
+  users       users               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  packages    packages            @relation(fields: [package_id], references: [id])
+  transactions transactions[]
+  created_at  DateTime            @default(now())
+  updated_at  DateTime            @updatedAt
+
+  @@index([user_id])
+  @@index([package_id])
+  @@index([status])
+  @@index([status, created_at])  // For status filtering + sorting
+  @@index([user_id, status])      // For user subscription queries
+}
+
+model transactions {
+  id                String              @id @default(uuid()) @db.VarChar(36)
+  user_id           String              @db.VarChar(36)
+  subscription_id   String?             @db.VarChar(36)
+  package_id        String              @db.VarChar(36)
+  amount            Int
+  status            transaction_status  @default(PENDING)
+  midtrans_order_id String?             @unique @db.VarChar(100)
+  midtrans_snap_url String?             @db.Text
+  payment_type      String?             @db.VarChar(50)
+  paid_at           DateTime?
+  users             users               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  subscriptions     subscriptions?      @relation(fields: [subscription_id], references: [id], onDelete: SetNull)
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @updatedAt
+
+  @@index([user_id])
+  @@index([subscription_id])
+  @@index([status])
+  @@index([midtrans_order_id])
+  @@index([status, created_at])  // For status filtering + sorting
+  @@index([user_id, status])      // For user transaction queries
+  @@index([paid_at])              // For revenue reports
+}
+
+model usage_logs {
+  id          String    @id @default(uuid()) @db.VarChar(36)
+  user_id     String    @db.VarChar(36)
+  action      String    @db.VarChar(50)
+  provider    String?   @db.VarChar(50)
+  model       String?   @db.VarChar(100)
+  tokens_used Int       @default(0)
+  created_at  DateTime  @default(now())
+
+  users users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([created_at])
+  @@index([action])
+}
+
+model articles {
+  id               String           @id @default(uuid()) @db.VarChar(36)
+  user_id          String           @db.VarChar(36)
+  title            String           @db.VarChar(500)
+  topic            String           @db.VarChar(255)
+  audience         String?          @db.VarChar(100)
+  tone             String?          @db.VarChar(50)
+  word_count       Int              @default(0)
+  main_keyword     String?          @db.VarChar(255)
+  secondary_keywords Json?
+  ai_provider      String?          @db.VarChar(50)
+  ai_model         String?          @db.VarChar(100)
+  status           article_status   @default(DRAFT)
+  content          String           @db.Text
+  seo_title        String?          @db.VarChar(60)
+  meta_description String?          @db.VarChar(160)
+  meta_keywords    Json?
+  outline          Json?
+  users            users            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at       DateTime         @default(now())
+  updated_at       DateTime         @updatedAt
+
+  @@index([user_id])
+  @@index([status])
+  @@index([created_at])
+  @@index([topic])
+}
